@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Runner Audio Lab</title>
+    <meta name="description" content="Procedural Synthwave Audio Generator v2.0">
+    <meta property="og:title" content="Neon Runner Audio Lab">
+    <meta property="og:description" content="Procedural Synthwave Audio Generator v2.0">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00ffcc;
+            --secondary: #ff00ff;
+            --bg: #050510;
+            --panel: rgba(10, 20, 30, 0.85);
+            --panel-border: #1a2a3a;
+        }
+        body {
+            margin: 0;
+            background: radial-gradient(circle at 50% 0%, #0d1628 0%, var(--bg) 70%);
+            font-family: 'Orbitron', sans-serif;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 860px;
+            padding: 24px 20px;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: var(--primary);
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px var(--primary);
+            letter-spacing: 4px;
+            font-size: 32px;
+            position: relative;
+        }
+
+        .version {
+            position: absolute;
+            font-size: 10px;
+            color: #668;
+            bottom: -14px;
+            right: 50%;
+            transform: translateX(50%);
+            letter-spacing: 2px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            font-size: 14px;
+            color: #667;
+            border-bottom: 1px solid #223;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #bpm-display {
+            color: var(--primary);
+            font-size: 13px;
+        }
+
+        .btn {
+            background: rgba(0, 255, 204, 0.05);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 11px 20px;
+            font-family: inherit;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1px;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        }
+        .btn:hover {
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 20px var(--primary);
+        }
+        .btn-stop {
+            border-color: #ff3366;
+            color: #ff3366;
+            background: rgba(255, 51, 102, 0.05);
+        }
+        .btn-stop:hover {
+            background: #ff3366;
+            color: #fff;
+            box-shadow: 0 0 20px #ff3366;
+        }
+        .btn-accent {
+            border-color: var(--secondary);
+            color: var(--secondary);
+            background: rgba(255, 0, 255, 0.06);
+        }
+        .btn-accent:hover,
+        .btn-accent.active {
+            background: var(--secondary);
+            color: #000;
+            box-shadow: 0 0 20px var(--secondary);
+        }
+        .btn-copy {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-rand {
+            padding: 5px;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #444;
+            background: #111;
+            color: #888;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .btn-rand:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
+        }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .controls-row label {
+            width: 90px;
+            font-size: 11px;
+            color: #889;
+            letter-spacing: 1px;
+        }
+        .val-readout {
+            width: 44px;
+            font-size: 10px;
+            text-align: right;
+            color: #aab;
+        }
+        input[type=range] {
+            flex: 1;
+            min-width: 120px;
+            accent-color: var(--primary);
+            height: 4px;
+            background: #333;
+            appearance: none;
+            border-radius: 2px;
+            width: 100%;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 15px;
+            height: 15px;
+            background: var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary);
+            cursor: pointer;
+        }
+
+        .scale-bar {
+            display: grid;
+            grid-template-columns: 1fr 1.3fr 1fr auto;
+            gap: 12px;
+            align-items: end;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid #1e2d3d;
+            padding: 12px 14px;
+            border-radius: 6px;
+            margin-bottom: 18px;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .field-group span {
+            font-size: 9px;
+            color: #668;
+            letter-spacing: 1.5px;
+        }
+        .prog-badge {
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--primary);
+            background: rgba(0, 255, 204, 0.06);
+            border: 1px solid rgba(0, 255, 204, 0.22);
+            padding: 6px 10px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        .step-strip {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: 4px;
+            margin-bottom: 18px;
+        }
+        .step-led {
+            height: 6px;
+            background: #182230;
+            border-radius: 2px;
+            transition: background-color 0.08s ease, box-shadow 0.08s ease;
+        }
+        .step-led.bar-start {
+            border-left: 2px solid rgba(255, 0, 255, 0.45);
+        }
+        .step-led.current {
+            background: var(--primary);
+            box-shadow: 0 0 8px var(--primary);
+        }
+
+        /* ADVANCED SETTINGS */
+        .advanced-toggle {
+            font-size: 10px;
+            color: #668;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-left: auto;
+            white-space: nowrap;
+        }
+        .advanced-toggle:hover { color: var(--primary); }
+
+        .advanced-panel {
+            display: none;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 15px;
+            border: 1px solid #1c2836;
+            border-radius: 6px;
+            margin-bottom: 18px;
+            box-sizing: border-box;
+            width: 100%;
+        }
+        .advanced-panel.visible { display: block; }
+
+        /* LAYERS GRID */
+        .layer-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 6px;
+        }
+        @media (max-width: 640px) {
+            .layer-grid { grid-template-columns: 1fr; }
+            .scale-bar { grid-template-columns: 1fr 1fr; }
+        }
+
+        .layer-card {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #333;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            border-radius: 4px;
+        }
+
+        .layer-header {
+            padding: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid transparent;
+        }
+
+        .layer-card:hover {
+            border-color: #555;
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .layer-card.active {
+            border-color: var(--primary);
+            background: rgba(0, 255, 204, 0.05);
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.1) inset;
+        }
+        .layer-card.active .layer-header {
+            border-bottom: 1px solid rgba(0, 255, 204, 0.2);
+        }
+        .layer-card.active .indicator {
+            background: var(--primary);
+            box-shadow: 0 0 8px var(--primary);
+        }
+
+        .layer-controls {
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .layer-top-row {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        select {
+            background: #111;
+            color: var(--primary);
+            border: 1px solid #444;
+            padding: 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            width: 100%;
+            outline: none;
+            flex: 1;
+            border-radius: 3px;
+        }
+
+        .vol-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 10px;
+            color: #666;
+        }
+
+        .layer-name {
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .layer-desc {
+            font-size: 10px;
+            color: #888;
+            margin-top: 4px;
+        }
+        .indicator {
+            width: 8px;
+            height: 8px;
+            background: #333;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        #visualizer {
+            height: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 0;
+            color: #445;
+            font-size: 13px;
+            border: 1px solid #333;
+            transition: border-color 0.12s, color 0.12s, box-shadow 0.12s;
+            font-family: monospace;
+            padding: 0 10px;
+            border-radius: 4px;
+            min-width: 140px;
+        }
+        #visualizer.active {
+            color: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 0 12px rgba(0, 255, 204, 0.2);
+        }
+
+        /* CODE EXPORT AREA */
+        #code-export {
+            width: 100%;
+            height: 220px;
+            background: #080810;
+            border: 1px solid #333;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            padding: 15px;
+            box-sizing: border-box;
+            resize: vertical;
+            white-space: pre;
+            overflow-x: auto;
+        }
+        #code-export::selection {
+            background: var(--primary);
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>NEON RUNNER <span style="font-size: 0.5em; color: #666; vertical-align: middle;">AUDIO LAB</span><span class="version">v2.0</span></h1>
+
+        <!-- MUSIC PANEL -->
+        <div class="panel">
+            <h2>
+                <span>SEQUENCER LOOP</span>
+                <span id="bpm-display">300 BPM</span>
+            </h2>
+
+            <div class="controls-row">
+                <button class="btn" onclick="audioSys.startMusic()">PLAY LOOP</button>
+                <button class="btn btn-stop" onclick="audioSys.stopMusic()">STOP</button>
+                <button class="btn btn-accent" onclick="generateNewTune()">GENERATE NEW TUNE</button>
+                <div id="visualizer" style="flex:1">IDLE</div>
+            </div>
+
+            <div class="step-strip" id="step-strip"></div>
+
+            <div class="scale-bar">
+                <div class="field-group">
+                    <span>KEY</span>
+                    <select id="sel-key" onchange="updateKey(this.value)">
+                        <option value="A">A</option>
+                        <option value="A#">A# / Bb</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="C#">C# / Db</option>
+                        <option value="D">D</option>
+                        <option value="D#">D# / Eb</option>
+                        <option value="E">E</option>
+                        <option value="F">F</option>
+                        <option value="F#">F# / Gb</option>
+                        <option value="G">G</option>
+                        <option value="G#">G# / Ab</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <span>SCALE / MODE</span>
+                    <select id="sel-scale" onchange="updateScale(this.value)">
+                        <option value="minor">Natural Minor</option>
+                        <option value="dorian">Dorian</option>
+                        <option value="phrygian">Phrygian</option>
+                        <option value="harmonicMinor">Harmonic Minor</option>
+                        <option value="minorPentatonic">Minor Pentatonic</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <span>PATTERN ENGINE</span>
+                    <select id="sel-engine" onchange="updateEngineMode(this.value)">
+                        <option value="scale">Scale Engine (16-Step)</option>
+                        <option value="tracks">Classic Tracks (8-Step)</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <span>4-BAR CHORDS</span>
+                    <div class="prog-badge" id="prog-display">i · VI · iv · v</div>
+                </div>
+            </div>
+
+            <div class="controls-row">
+                <label>MASTER VOL</label>
+                <input id="input-vol" type="range" min="0" max="100" value="40" oninput="updateVol(this.value)">
+                <label style="width: 72px;">SPACE FX</label>
+                <input id="input-fx" type="range" min="0" max="100" value="25" oninput="updateFxMix(this.value)" style="max-width: 140px;">
+                <span id="fx-val" class="val-readout">25%</span>
+                <span class="advanced-toggle" onclick="toggleAdvanced()">[ ADVANCED SETTINGS ]</span>
+            </div>
+
+            <!-- ADVANCED SETTINGS PANEL -->
+            <div id="advanced-panel" class="advanced-panel">
+                <div class="controls-row">
+                    <label>PACING</label>
+                    <input id="input-bpm" type="range" min="60" max="450" value="300" oninput="updateBPM(this.value)">
+                    <span id="pacing-val" class="val-readout">300</span>
+                </div>
+                <div class="controls-row">
+                    <label>DENSITY</label>
+                    <input id="input-density" type="range" min="0" max="100" value="100" oninput="updateDensity(this.value)">
+                    <span id="density-val" class="val-readout">100%</span>
+                </div>
+                <div class="controls-row">
+                    <label>CHAOS</label>
+                    <input id="input-chaos" type="range" min="0" max="100" value="0" oninput="updateChaos(this.value)">
+                    <span id="chaos-val" class="val-readout">0%</span>
+                </div>
+                <div class="controls-row" style="margin-bottom: 0;">
+                    <label>INTENSITY</label>
+                    <input id="input-intensity" type="range" min="0" max="100" value="100" oninput="updateIntensity(this.value)">
+                    <span id="intensity-val" class="val-readout">100%</span>
+                    <button id="btn-boost" class="btn btn-accent" style="padding: 7px 14px; font-size: 10px;" onclick="toggleBoost()">BOOST MODE: OFF</button>
+                </div>
+            </div>
+
+            <div class="layer-grid">
+                <!-- BASE -->
+                <div class="layer-card active" id="card-base">
+                    <div class="layer-header" onclick="toggleLayer('base')">
+                        <div>
+                            <div class="layer-name">CORE MELODY</div>
+                            <div class="layer-desc">Main Lead</div>
+                        </div>
+                        <div class="indicator"></div>
+                    </div>
+                    <div class="layer-controls">
+                        <div class="layer-top-row">
+                            <select id="sel-base" onchange="updateVariation('base', this.value)">
+                                <option value="saw">Sawtooth Lead</option>
+                                <option value="square">Square Lead</option>
+                                <option value="sine">Pure Sine</option>
+                                <option value="detuned">Detuned Saw</option>
+                                <option value="pluck">FM Pluck</option>
+                                <option value="pad">Ghost Pad</option>
+                            </select>
+                            <button class="btn-rand" onclick="randomizeLayer('base')" title="Randomize Layer">🎲</button>
+                        </div>
+                        <div class="vol-row">
+                            <span>VOL</span>
+                            <input id="vol-base" type="range" min="0" max="100" value="80" oninput="updateLayerVol('base', this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BASS -->
+                <div class="layer-card" id="card-bass">
+                    <div class="layer-header" onclick="toggleLayer('bass')">
+                        <div>
+                            <div class="layer-name">SYNTHWAVE BASS</div>
+                            <div class="layer-desc">Driving Low End</div>
+                        </div>
+                        <div class="indicator"></div>
+                    </div>
+                    <div class="layer-controls">
+                        <div class="layer-top-row">
+                            <select id="sel-bass" onchange="updateVariation('bass', this.value)">
+                                <option value="retro">Retro Saw (Outrun)</option>
+                                <option value="sub">Deep Sub</option>
+                                <option value="warm">Warm Moog</option>
+                                <option value="analog">Analog Drift</option>
+                                <option value="punch">Clean Punch</option>
+                                <option value="dark">Dark Square</option>
+                            </select>
+                            <button class="btn-rand" onclick="randomizeLayer('bass')" title="Randomize Layer">🎲</button>
+                        </div>
+                        <div class="vol-row">
+                            <span>VOL</span>
+                            <input id="vol-bass" type="range" min="0" max="100" value="80" oninput="updateLayerVol('bass', this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ARP -->
+                <div class="layer-card" id="card-arp">
+                    <div class="layer-header" onclick="toggleLayer('arp')">
+                        <div>
+                            <div class="layer-name">NEON ARPS</div>
+                            <div class="layer-desc">High Pattern</div>
+                        </div>
+                        <div class="indicator"></div>
+                    </div>
+                    <div class="layer-controls">
+                        <div class="layer-top-row">
+                            <select id="sel-arp" onchange="updateVariation('arp', this.value)">
+                                <option value="triangle">Triangle Pluck</option>
+                                <option value="sine">Soft Sine</option>
+                                <option value="square">Chip Square</option>
+                                <option value="glass">Glass Bell</option>
+                                <option value="bit">Bitcrush</option>
+                                <option value="harp">Synth Harp</option>
+                            </select>
+                            <button class="btn-rand" onclick="randomizeLayer('arp')" title="Randomize Layer">🎲</button>
+                        </div>
+                        <div class="vol-row">
+                            <span>VOL</span>
+                            <input id="vol-arp" type="range" min="0" max="100" value="80" oninput="updateLayerVol('arp', this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DRUMS -->
+                <div class="layer-card" id="card-drums">
+                    <div class="layer-header" onclick="toggleLayer('drums')">
+                        <div>
+                            <div class="layer-name">CYBER DRUMS</div>
+                            <div class="layer-desc">Rhythm Section</div>
+                        </div>
+                        <div class="indicator"></div>
+                    </div>
+                    <div class="layer-controls">
+                        <div class="layer-top-row">
+                            <select id="sel-drums" onchange="updateVariation('drums', this.value)">
+                                <option value="standard">Standard Kit</option>
+                                <option value="heavy">Heavy Kick</option>
+                                <option value="glitch">Glitch Perc</option>
+                                <option value="lofi">Lo-Fi Kit</option>
+                                <option value="vapor">Vaporwave</option>
+                                <option value="trap">Trap Kit</option>
+                            </select>
+                            <button class="btn-rand" onclick="randomizeLayer('drums')" title="Randomize Layer">🎲</button>
+                        </div>
+                        <div class="vol-row">
+                            <span>VOL</span>
+                            <input id="vol-drums" type="range" min="0" max="100" value="80" oninput="updateLayerVol('drums', this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EXPORT PANEL -->
+        <div class="panel">
+            <h2>GENERATED SOURCE CODE (JS OBJECT)</h2>
+            <div style="font-size: 12px; color: #888; margin-bottom: 10px;">
+                Copy this JavaScript object into your game code. It contains the lookahead scheduler, master limiter, space FX bus, scale engine, reactive hooks, and current settings.
+            </div>
+            <textarea id="code-export" readonly></textarea>
+            <button class="btn btn-copy" onclick="copyCode()">COPY TO CLIPBOARD</button>
+        </div>
+    </div>
+
+    <script>
+        // --- AUDIO ENGINE ---
+        const audioSys = {
+            ctx: null,
+            limiter: null,
+            masterGain: null,
+            fxSendGain: null,
+            fxReturnGain: null,
+            reverbNode: null,
+            delayNode: null,
+            delayFilter: null,
+            delayFeedback: null,
+            noiseBuffer: null,
+
+            isPlaying: false,
+            step: 0,
+            schedulerTimer: null,
+            nextNoteTime: 0,
+            lookaheadMs: 25,
+            scheduleAheadTime: 0.1,
+
+            // Configuration
+            masterVol: 40,
+            fxMix: 0.25,
+            bpm: 300,
+            density: 1.0,
+            chaos: 0.0,
+            intensity: 1.0,
+            boostMode: false,
+            _preBoostLayers: null,
+
+            layers: { base: true, bass: false, arp: false, drums: false },
+
+            layerConfig: {
+                base:  { vol: 0.8, variant: 'saw' },
+                bass:  { vol: 0.8, variant: 'retro' },
+                arp:   { vol: 0.8, variant: 'triangle' },
+                drums: { vol: 0.8, variant: 'standard' }
+            },
+
+            // Scale & Chord-Progression Engine
+            useScaleEngine: true,
+            key: 'A',
+            scale: 'minor',
+            scales: {
+                minor:           [0, 2, 3, 5, 7, 8, 10],
+                dorian:          [0, 2, 3, 5, 7, 9, 10],
+                phrygian:        [0, 1, 3, 5, 7, 8, 10],
+                harmonicMinor:   [0, 2, 3, 5, 7, 8, 11],
+                minorPentatonic: [0, 3, 5, 7, 10]
+            },
+            keyRoots: {
+                'A': 110.00, 'A#': 116.54, 'B': 123.47, 'C': 130.81,
+                'C#': 138.59, 'D': 146.83, 'D#': 155.56, 'E': 164.81,
+                'F': 87.31, 'F#': 92.50, 'G': 98.00, 'G#': 103.83
+            },
+            progression: [0, 5, 3, 4],
+            chordRoots: [55, 87.31, 73.42, 82.41],
+            pattern: [110, 110, 220, 164.81, 174.61, 174.61, 220, 196, 146.83, 146.83, 220, 174.61, 164.81, 196, 220, 164.81],
+            arpPattern: [220, 261.63, 329.63, 440, 349.23, 440, 523.25, 349.23, 293.66, 349.23, 440, 293.66, 329.63, 392, 493.88, 329.63],
+            drumPattern: {
+                kick:  [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+                snare: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+                hat:   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+            },
+
+            // Classic Tracks (Backward compatibility)
+            tracks: [
+                [110, 110, 220, 165, 110, 220, 165, 130],
+                [87, 87, 174, 130, 87, 130, 174, 196],
+                [130, 130, 196, 146, 130, 196, 261, 246]
+            ],
+            currentTrackIdx: 0,
+
+            // Valid Options for Randomizer
+            opts: {
+                base:  ['saw', 'square', 'sine', 'detuned', 'pluck', 'pad'],
+                bass:  ['retro', 'sub', 'warm', 'analog', 'punch', 'dark'],
+                arp:   ['triangle', 'sine', 'square', 'glass', 'bit', 'harp'],
+                drums: ['standard', 'heavy', 'glitch', 'lofi', 'vapor', 'trap']
+            },
+
+            init() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                    const now = this.ctx.currentTime;
+
+                    // Protective master limiter -> masterGain -> destination
+                    this.limiter = this.ctx.createDynamicsCompressor();
+                    this.limiter.threshold.setValueAtTime(-6, now);
+                    this.limiter.knee.setValueAtTime(0, now);
+                    this.limiter.ratio.setValueAtTime(20, now);
+                    this.limiter.attack.setValueAtTime(0.002, now);
+                    this.limiter.release.setValueAtTime(0.08, now);
+
+                    this.masterGain = this.ctx.createGain();
+                    this.limiter.connect(this.masterGain);
+                    this.masterGain.connect(this.ctx.destination);
+                    this.setVol(this.masterVol);
+
+                    // Pre-allocated 1.0s white-noise buffer for snare/hat (no per-hit GC)
+                    const noiseLen = Math.floor(this.ctx.sampleRate * 1.0);
+                    this.noiseBuffer = this.ctx.createBuffer(1, noiseLen, this.ctx.sampleRate);
+                    const noiseData = this.noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < noiseLen; i++) {
+                        noiseData[i] = Math.random() * 2 - 1;
+                    }
+
+                    // Procedural Space FX Bus (Stereo Convolver Reverb + Damped Delay)
+                    this.fxSendGain = this.ctx.createGain();
+                    this.fxReturnGain = this.ctx.createGain();
+                    this.fxReturnGain.connect(this.limiter);
+                    this.setFxMix(this.fxMix);
+
+                    const irLen = Math.floor(this.ctx.sampleRate * 1.6);
+                    const irBuf = this.ctx.createBuffer(2, irLen, this.ctx.sampleRate);
+                    for (let ch = 0; ch < 2; ch++) {
+                        const chData = irBuf.getChannelData(ch);
+                        for (let i = 0; i < irLen; i++) {
+                            chData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.8);
+                        }
+                    }
+                    this.reverbNode = this.ctx.createConvolver();
+                    this.reverbNode.buffer = irBuf;
+                    const reverbGain = this.ctx.createGain();
+                    reverbGain.gain.value = 0.7;
+                    this.fxSendGain.connect(this.reverbNode);
+                    this.reverbNode.connect(reverbGain);
+                    reverbGain.connect(this.fxReturnGain);
+
+                    this.delayNode = this.ctx.createDelay(1.0);
+                    this.delayNode.delayTime.setValueAtTime(0.27, now);
+                    this.delayFilter = this.ctx.createBiquadFilter();
+                    this.delayFilter.type = 'lowpass';
+                    this.delayFilter.frequency.setValueAtTime(3200, now);
+                    this.delayFeedback = this.ctx.createGain();
+                    this.delayFeedback.gain.setValueAtTime(0.32, now);
+                    const delayWet = this.ctx.createGain();
+                    delayWet.gain.value = 0.45;
+
+                    this.fxSendGain.connect(this.delayNode);
+                    this.delayNode.connect(this.delayFilter);
+                    this.delayFilter.connect(this.delayFeedback);
+                    this.delayFeedback.connect(this.delayNode);
+                    this.delayFilter.connect(delayWet);
+                    delayWet.connect(this.fxReturnGain);
+
+                    return true;
+                } catch (e) {
+                    console.error("Audio Init Failed", e);
+                    return false;
+                }
+            },
+
+            setVol(v) {
+                this.masterVol = Math.max(0, Math.min(100, Number(v)));
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.setTargetAtTime(this.masterVol / 100, this.ctx.currentTime, 0.015);
+                }
+            },
+
+            setFxMix(v) {
+                this.fxMix = Math.max(0, Math.min(1, Number(v)));
+                if (this.fxReturnGain && this.ctx) {
+                    this.fxReturnGain.gain.setTargetAtTime(this.fxMix, this.ctx.currentTime, 0.02);
+                }
+            },
+
+            setIntensity(level) {
+                this.intensity = Math.max(0, Math.min(1, Number(level)));
+            },
+
+            setBoostMode(active) {
+                const next = Boolean(active);
+                if (next === this.boostMode) return;
+                this.boostMode = next;
+                if (next) {
+                    this._preBoostLayers = {
+                        arp: this.layers.arp,
+                        drums: this.layers.drums
+                    };
+                    this.layers.arp = true;
+                    this.layers.drums = true;
+                } else if (this._preBoostLayers) {
+                    this.layers.arp = this._preBoostLayers.arp;
+                    this.layers.drums = this._preBoostLayers.drums;
+                    this._preBoostLayers = null;
+                }
+                if (this.isPlaying) this.restartInterval();
+            },
+
+            startMusic() {
+                if (!this.ctx) this.init();
+                if (!this.ctx) return;
+
+                try {
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                } catch (e) {}
+                if (this.isPlaying) return;
+
+                this.step = 0;
+                this.isPlaying = true;
+                this.nextNoteTime = this.ctx.currentTime + 0.02;
+                this.restartInterval();
+                if (typeof visualize === 'function') visualize(true);
+            },
+
+            restartInterval() {
+                if (this.schedulerTimer) {
+                    clearTimeout(this.schedulerTimer);
+                    this.schedulerTimer = null;
+                }
+                if (!this.ctx || !this.isPlaying) return;
+
+                const effBpm = this.bpm * (this.boostMode ? 1.1 : 1.0);
+                const stepDur = 60 / effBpm;
+                const now = this.ctx.currentTime;
+                if (this.nextNoteTime < now) {
+                    this.nextNoteTime = now + 0.01;
+                } else if (this.nextNoteTime > now + stepDur) {
+                    this.nextNoteTime = now + stepDur;
+                }
+                this.scheduler();
+            },
+
+            scheduler() {
+                if (!this.isPlaying || !this.ctx) return;
+                const effBpm = this.bpm * (this.boostMode ? 1.1 : 1.0);
+                const stepDur = 60 / effBpm;
+
+                while (this.nextNoteTime < this.ctx.currentTime + this.scheduleAheadTime) {
+                    this.scheduleNote(this.step, this.nextNoteTime);
+                    this.nextNoteTime += stepDur;
+                    this.step++;
+                }
+                this.schedulerTimer = setTimeout(() => this.scheduler(), this.lookaheadMs);
+            },
+
+            stopMusic() {
+                if (this.schedulerTimer) {
+                    clearTimeout(this.schedulerTimer);
+                    this.schedulerTimer = null;
+                }
+                this.isPlaying = false;
+                if (typeof visualize === 'function') visualize(false);
+            },
+
+            getScaleFreq(degree, octaveOffset = 0) {
+                const rootHz = this.keyRoots[this.key] || 110;
+                const intervals = this.scales[this.scale] || this.scales.minor;
+                const len = intervals.length;
+                const oct = Math.floor(degree / len) + octaveOffset;
+                const idx = ((degree % len) + len) % len;
+                const semitones = intervals[idx] + oct * 12;
+                return Math.round(rootHz * Math.pow(2, semitones / 12) * 100) / 100;
+            },
+
+            euclidean(steps, pulses, rotate = 0) {
+                const pat = [];
+                for (let i = 0; i < steps; i++) {
+                    const idx = (i + rotate) % steps;
+                    pat.push(((idx * pulses) % steps) < pulses ? 1 : 0);
+                }
+                return pat;
+            },
+
+            generateTune(keepProgression = false) {
+                const progressions = [
+                    [0, 5, 3, 4],
+                    [0, 6, 5, 4],
+                    [0, 3, 5, 4],
+                    [0, 2, 5, 6],
+                    [0, 5, 6, 3],
+                    [0, 4, 5, 3]
+                ];
+                if (!keepProgression) {
+                    this.progression = progressions[Math.floor(Math.random() * progressions.length)].slice();
+                }
+
+                const intervals = this.scales[this.scale] || this.scales.minor;
+                const len = intervals.length;
+                const newPattern = [];
+                const newArp = [];
+                const newRoots = [];
+
+                for (let bar = 0; bar < 4; bar++) {
+                    const deg = this.progression[bar];
+                    let bassHz = this.getScaleFreq(deg, -1);
+                    if (bassHz < 41) bassHz *= 2;
+                    newRoots.push(Math.round(bassHz * 100) / 100);
+
+                    const chordTones = [deg, deg + 2, deg + 4, deg + len];
+                    const arpContour = Math.random() > 0.5
+                        ? [deg, deg + 2, deg + 4, deg + len]
+                        : [deg + 4, deg + 2, deg, deg + len];
+
+                    for (let s = 0; s < 4; s++) {
+                        let melDeg;
+                        if (s === 0) {
+                            melDeg = Math.random() < 0.7 ? deg : deg + len;
+                        } else if (s === 2) {
+                            melDeg = chordTones[Math.floor(Math.random() * chordTones.length)];
+                        } else {
+                            const offset = Math.floor(Math.random() * 5);
+                            melDeg = deg + offset;
+                        }
+                        newPattern.push(this.getScaleFreq(melDeg, 0));
+                        newArp.push(this.getScaleFreq(arpContour[s], 1));
+                    }
+                }
+
+                this.chordRoots = newRoots;
+                this.pattern = newPattern;
+                this.arpPattern = newArp;
+
+                const kickPulses = [4, 4, 5, 6][Math.floor(Math.random() * 4)];
+                const snareMode = Math.floor(Math.random() * 3);
+                const hatPulses = [16, 12, 14, 10][Math.floor(Math.random() * 4)];
+
+                const kick = kickPulses === 4
+                    ? [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]
+                    : this.euclidean(16, kickPulses, 0);
+                const snare = snareMode === 0
+                    ? [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0]
+                    : snareMode === 1
+                        ? [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1]
+                        : [0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0];
+                const hat = hatPulses === 16
+                    ? [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+                    : this.euclidean(16, hatPulses, 1);
+
+                this.drumPattern = { kick, snare, hat };
+                return { progression: this.progression, pattern: this.pattern };
+            },
+
+            randomizeState() {
+                ['base', 'bass', 'arp', 'drums'].forEach(k => {
+                    this.layers[k] = Math.random() > 0.3;
+                    this.layerConfig[k].vol = 0.5 + Math.random() * 0.5;
+                    const vars = this.opts[k];
+                    this.layerConfig[k].variant = vars[Math.floor(Math.random() * vars.length)];
+                });
+
+                const chaosFactor = this.chaos / 100;
+                if (chaosFactor > 0) {
+                    const drift = (Math.random() - 0.5) * 60 * chaosFactor;
+                    this.bpm = Math.max(60, Math.min(450, this.bpm + drift));
+
+                    const dDrift = (Math.random() - 0.5) * 0.4 * chaosFactor;
+                    this.density = Math.max(0.2, Math.min(1.0, this.density + dDrift));
+
+                    if (this.useScaleEngine && Math.random() < chaosFactor * 0.5) {
+                        this.generateTune();
+                    }
+                }
+
+                if (typeof syncUI === 'function') syncUI();
+                if (this.isPlaying) this.restartInterval();
+                if (typeof generateCode === 'function') generateCode();
+            },
+
+            scheduleNote(step, t) {
+                if (this.chaos > 0 && step > 0 && step % 32 === 0) {
+                    if (Math.random() * 100 < this.chaos) {
+                        this.randomizeState();
+                    }
+                }
+
+                const intensity = Math.max(0, Math.min(1, this.intensity));
+                const boost = this.boostMode;
+                const effDensity = Math.min(1, this.density * (0.25 + 0.75 * intensity) * (boost ? 1.15 : 1.0));
+                const filterScale = (0.35 + 0.65 * intensity) * (boost ? 1.35 : 1.0);
+
+                let noteIndex = 0;
+                let barIndex = 0;
+                let baseFreq = 110;
+                let bassFreq = 55;
+                let arpFreq = 220;
+
+                if (this.useScaleEngine && this.pattern && this.pattern.length === 16) {
+                    noteIndex = step % 16;
+                    barIndex = Math.floor(noteIndex / 4);
+                    baseFreq = this.pattern[noteIndex];
+                    bassFreq = this.chordRoots[barIndex] || (baseFreq / 2);
+                    arpFreq = (this.arpPattern && this.arpPattern[noteIndex])
+                        ? this.arpPattern[noteIndex]
+                        : baseFreq * ((step % 2 === 0) ? 1.5 : 2.0);
+                } else {
+                    const track = this.tracks[this.currentTrackIdx];
+                    noteIndex = step % track.length;
+                    barIndex = Math.floor(noteIndex / 4);
+                    baseFreq = track[noteIndex];
+                    bassFreq = track[0] / 2;
+                    arpFreq = baseFreq * ((step % 2 === 0) ? 1.5 : 2.0);
+                }
+
+                // --- LAYER 1: BASE ---
+                if (this.layers.base && Math.random() < effDensity) {
+                    this.playBaseNote(t, baseFreq, this.layerConfig.base.vol, this.layerConfig.base.variant, filterScale);
+                    if (typeof queueVisualizer === 'function') queueVisualizer(baseFreq, noteIndex, barIndex, t);
+                } else if (typeof queueVisualizer === 'function') {
+                    queueVisualizer(null, noteIndex, barIndex, t);
+                }
+
+                // --- LAYER 2: SYNTHWAVE BASS ---
+                if (this.layers.bass && Math.random() < effDensity) {
+                    const hitMain = noteIndex % 4 === 0;
+                    const hitDriving = boost && (noteIndex % 4 === 2);
+                    if (hitMain || hitDriving) {
+                        const bVol = this.layerConfig.bass.vol * (hitMain ? 1.0 : 0.7);
+                        this.playBassNote(t, bassFreq, bVol, this.layerConfig.bass.variant, filterScale);
+                    }
+                }
+
+                // --- LAYER 3: ARP ---
+                if (this.layers.arp && Math.random() < effDensity) {
+                    const arpMult = (boost && (step % 2 === 1)) ? 2.0 : 1.0;
+                    this.playArpNote(t, arpFreq * arpMult, this.layerConfig.arp.vol, this.layerConfig.arp.variant, filterScale);
+                }
+
+                // --- LAYER 4: DRUMS ---
+                if (this.layers.drums && Math.random() < effDensity) {
+                    const v = this.layerConfig.drums.variant;
+                    const vol = this.layerConfig.drums.vol;
+                    if (this.useScaleEngine && this.drumPattern) {
+                        if (this.drumPattern.kick[noteIndex]) this.playKick(t, vol, v);
+                        if (this.drumPattern.snare[noteIndex]) this.playSnare(t, vol, v);
+                        if (this.drumPattern.hat[noteIndex] || boost) {
+                            this.playHiHat(t, vol * (this.drumPattern.hat[noteIndex] ? 1.0 : 0.6), v);
+                        }
+                    } else {
+                        if (noteIndex % 4 === 0) this.playKick(t, vol, v);
+                        else if (noteIndex % 4 === 2) this.playSnare(t, vol, v);
+                        this.playHiHat(t, vol, v);
+                    }
+                }
+
+                if (!this.useScaleEngine) {
+                    const track = this.tracks[this.currentTrackIdx];
+                    if (noteIndex === track.length - 1 && Math.random() < 0.2) {
+                        this.currentTrackIdx = (this.currentTrackIdx + 1) % this.tracks.length;
+                    }
+                }
+            },
+
+            // --- SYNTHESIS METHODS ---
+
+            playBaseNote(t, freq, vol, variant, filterScale = 1.0) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+                const dest = this.limiter || this.masterGain;
+
+                let type = 'sawtooth';
+                let attack = 0;
+                let decay = 0.2;
+
+                if (variant === 'square') type = 'square';
+                else if (variant === 'sine') type = 'sine';
+
+                if (variant === 'detuned') {
+                    const osc2 = this.ctx.createOscillator();
+                    osc2.type = 'sawtooth';
+                    osc2.frequency.setValueAtTime(freq * 1.01, t);
+                    osc2.connect(filter);
+                    osc2.start(t);
+                    osc2.stop(t + 0.25);
+                    type = 'sawtooth';
+                }
+
+                if (variant === 'pluck') {
+                    decay = 0.12;
+                } else if (variant === 'pad') {
+                    attack = 0.1;
+                    decay = 0.4;
+                }
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+
+                const fClamp = hz => Math.max(80, Math.min(12000, hz * filterScale));
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(fClamp(800), t);
+                if (variant === 'pluck') {
+                    filter.frequency.setValueAtTime(fClamp(2200), t);
+                    filter.frequency.exponentialRampToValueAtTime(fClamp(120), t + decay);
+                } else if (variant === 'pad') {
+                    filter.frequency.setValueAtTime(fClamp(240), t);
+                    filter.frequency.linearRampToValueAtTime(fClamp(1600), t + attack + 0.1);
+                } else {
+                    filter.frequency.linearRampToValueAtTime(fClamp(2000), t + 0.1);
+                }
+
+                gain.gain.setValueAtTime(0, t);
+                gain.gain.linearRampToValueAtTime(0.15 * vol, t + (attack || 0.01));
+                gain.gain.exponentialRampToValueAtTime(0.001, t + (attack || 0.01) + decay);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(dest);
+
+                if (this.fxSendGain) {
+                    const send = this.ctx.createGain();
+                    send.gain.value = (variant === 'pluck' || variant === 'pad') ? 0.55 : 0.25;
+                    gain.connect(send);
+                    send.connect(this.fxSendGain);
+                }
+
+                osc.start(t);
+                osc.stop(t + (attack || 0) + decay + 0.1);
+            },
+
+            playBassNote(t, freq, vol, variant, filterScale = 1.0) {
+                const osc = this.ctx.createOscillator();
+                const filter = this.ctx.createBiquadFilter();
+                const gain = this.ctx.createGain();
+                const dest = this.limiter || this.masterGain;
+                let dur = 0.6;
+                let type = 'sawtooth';
+
+                const fClamp = hz => Math.max(60, Math.min(8000, hz * filterScale));
+                filter.type = 'lowpass';
+                filter.Q.value = 1;
+                gain.gain.setValueAtTime(0.3 * vol, t);
+                gain.gain.linearRampToValueAtTime(0, t + 0.5);
+
+                if (variant === 'retro') {
+                    type = 'sawtooth';
+                    filter.Q.value = 5;
+                    filter.frequency.setValueAtTime(fClamp(120), t);
+                    filter.frequency.exponentialRampToValueAtTime(fClamp(800), t + 0.3);
+                } else if (variant === 'sub') {
+                    type = 'triangle';
+                    filter.frequency.value = fClamp(300);
+                    gain.gain.setValueAtTime(0.5 * vol, t);
+                    gain.gain.linearRampToValueAtTime(0, t + 0.6);
+                } else if (variant === 'warm') {
+                    type = 'sawtooth';
+                    filter.frequency.setValueAtTime(fClamp(420), t);
+                    filter.frequency.linearRampToValueAtTime(fClamp(110), t + 0.4);
+                } else if (variant === 'analog') {
+                    type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq * 0.99, t);
+                    osc.frequency.linearRampToValueAtTime(freq * 1.01, t + 0.5);
+                    filter.frequency.value = fClamp(500);
+                } else if (variant === 'punch') {
+                    type = 'sine';
+                    osc.frequency.setValueAtTime(freq * 2, t);
+                    osc.frequency.exponentialRampToValueAtTime(freq, t + 0.1);
+                    gain.gain.setValueAtTime(0.5 * vol, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+                    filter.frequency.value = fClamp(1000);
+                    dur = 0.4;
+                } else if (variant === 'dark') {
+                    type = 'square';
+                    filter.frequency.value = fClamp(260);
+                    gain.gain.setValueAtTime(0.4 * vol, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+                    dur = 0.3;
+                }
+
+                osc.type = type;
+                if (variant !== 'analog' && variant !== 'punch') osc.frequency.setValueAtTime(freq, t);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(dest);
+                osc.start(t);
+                osc.stop(t + dur);
+            },
+
+            playArpNote(t, freq, vol, variant, filterScale = 1.0) {
+                const osc = this.ctx.createOscillator();
+                const filter = this.ctx.createBiquadFilter();
+                const gain = this.ctx.createGain();
+                const dest = this.limiter || this.masterGain;
+                let type = 'triangle';
+
+                if (variant === 'sine') type = 'sine';
+                else if (variant === 'square') type = 'square';
+
+                if (variant === 'glass') {
+                    const osc2 = this.ctx.createOscillator();
+                    osc2.type = 'sine';
+                    osc2.frequency.setValueAtTime(freq * 4.0, t);
+                    const g2 = this.ctx.createGain();
+                    g2.gain.value = 0.5;
+                    osc2.connect(g2);
+                    g2.connect(filter);
+                    osc2.start(t);
+                    osc2.stop(t + 0.12);
+                    type = 'sine';
+                } else if (variant === 'bit') {
+                    type = 'sawtooth';
+                    const mod = this.ctx.createOscillator();
+                    mod.type = 'square';
+                    mod.frequency.value = freq * 0.5;
+                    const mg = this.ctx.createGain();
+                    mg.gain.value = 1000;
+                    mod.connect(mg);
+                    mg.connect(osc.frequency);
+                    mod.start(t);
+                    mod.stop(t + 0.12);
+                } else if (variant === 'harp') {
+                    type = 'triangle';
+                    gain.gain.setValueAtTime(0, t);
+                    gain.gain.linearRampToValueAtTime(0.06 * vol, t + 0.02);
+                }
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(Math.max(400, Math.min(14000, 4200 * filterScale)), t);
+
+                if (variant !== 'harp') gain.gain.setValueAtTime(0.055 * vol, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(dest);
+
+                if (this.fxSendGain) {
+                    const send = this.ctx.createGain();
+                    send.gain.value = (variant === 'glass' || variant === 'harp') ? 0.65 : 0.3;
+                    gain.connect(send);
+                    send.connect(this.fxSendGain);
+                }
+
+                osc.start(t);
+                osc.stop(t + 0.16);
+            },
+
+            playKick(t, vol, variant) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const dest = this.limiter || this.masterGain;
+
+                let startFreq = 150;
+                let decay = 0.5;
+
+                if (variant === 'heavy') { startFreq = 200; decay = 0.6; }
+                if (variant === 'vapor') { startFreq = 100; decay = 0.4; }
+                if (variant === 'trap') { startFreq = 150; decay = 1.0; }
+                if (variant === 'lofi') { startFreq = 120; decay = 0.3; }
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(startFreq, t);
+                osc.frequency.exponentialRampToValueAtTime(0.01, t + decay);
+
+                gain.gain.setValueAtTime(0.5 * vol, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + decay);
+
+                if (variant === 'lofi') {
+                    const f = this.ctx.createBiquadFilter();
+                    f.type = 'lowpass';
+                    f.frequency.value = 200;
+                    osc.connect(f);
+                    f.connect(gain);
+                } else {
+                    osc.connect(gain);
+                }
+
+                gain.connect(dest);
+                osc.start(t);
+                osc.stop(t + decay);
+            },
+
+            playSnare(t, vol, variant) {
+                if (!this.noiseBuffer) {
+                    const len = Math.floor(this.ctx.sampleRate * 1.0);
+                    this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const d = this.noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = this.noiseBuffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'highpass';
+                let freq = 1000;
+                let dur = 0.1;
+
+                if (variant === 'glitch') freq = 2000;
+                if (variant === 'lofi') { filter.type = 'lowpass'; freq = 1500; }
+                if (variant === 'vapor') {
+                    filter.type = 'lowpass';
+                    freq = 8000;
+                    dur = 0.15;
+                }
+                if (variant === 'trap') { freq = 2000; dur = 0.05; }
+
+                filter.frequency.value = freq;
+
+                const gain = this.ctx.createGain();
+                const dest = this.limiter || this.masterGain;
+                gain.gain.setValueAtTime(0.2 * vol, t);
+                if (variant === 'vapor') {
+                    gain.gain.linearRampToValueAtTime(0.2 * vol, t + 0.1);
+                    gain.gain.linearRampToValueAtTime(0, t + 0.11);
+                } else {
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                }
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(dest);
+                noise.start(t);
+                noise.stop(t + dur + 0.02);
+            },
+
+            playHiHat(t, vol, variant) {
+                if (!this.noiseBuffer) {
+                    const len = Math.floor(this.ctx.sampleRate * 1.0);
+                    this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const d = this.noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = this.noiseBuffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.value = 5000;
+
+                if (variant === 'lofi') filter.frequency.value = 2000;
+                if (variant === 'vapor') filter.frequency.value = 8000;
+
+                const dur = 0.05;
+                const gain = this.ctx.createGain();
+                const dest = this.limiter || this.masterGain;
+                gain.gain.setValueAtTime(0.05 * vol, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(dest);
+                noise.start(t);
+                noise.stop(t + dur + 0.02);
+            }
+        };
+
+        window.audioSys = audioSys;
+
+        // --- UI & VISUALIZER STATE (No synchronous layout reflow) ---
+        const romanLabels = ['i', 'II', 'III', 'iv', 'v', 'VI', 'VII'];
+        const visualQueue = [];
+        let visualRafId = null;
+        let lastActiveStep = -1;
+
+        function buildStepStrip() {
+            const strip = document.getElementById('step-strip');
+            strip.innerHTML = '';
+            for (let i = 0; i < 16; i++) {
+                const led = document.createElement('div');
+                led.className = 'step-led' + (i % 4 === 0 ? ' bar-start' : '');
+                led.id = 'step-led-' + i;
+                strip.appendChild(led);
+            }
+        }
+
+        function queueVisualizer(freq, noteIndex, barIndex, audioTime) {
+            visualQueue.push({ freq, noteIndex, barIndex, audioTime });
+            if (!visualRafId) {
+                visualRafId = requestAnimationFrame(flushVisualizer);
+            }
+        }
+
+        function flushVisualizer() {
+            visualRafId = null;
+            if (!audioSys.isPlaying || !audioSys.ctx) {
+                visualQueue.length = 0;
+                return;
+            }
+            const now = audioSys.ctx.currentTime;
+            let latestDue = null;
+            while (visualQueue.length > 0 && visualQueue[0].audioTime <= now + 0.015) {
+                latestDue = visualQueue.shift();
+            }
+            if (latestDue) {
+                const el = document.getElementById('visualizer');
+                const deg = audioSys.useScaleEngine
+                    ? romanLabels[audioSys.progression[latestDue.barIndex] % 7]
+                    : ('T' + (audioSys.currentTrackIdx + 1));
+                const hzTxt = latestDue.freq ? (Math.round(latestDue.freq) + ' Hz') : '---';
+                el.innerText = `${hzTxt}  ·  BAR ${latestDue.barIndex + 1} (${deg})  ·  STEP ${latestDue.noteIndex + 1}`;
+                el.classList.add('active');
+
+                if (lastActiveStep !== latestDue.noteIndex) {
+                    if (lastActiveStep >= 0) {
+                        const prev = document.getElementById('step-led-' + lastActiveStep);
+                        if (prev) prev.classList.remove('current');
+                    }
+                    const cur = document.getElementById('step-led-' + latestDue.noteIndex);
+                    if (cur) cur.classList.add('current');
+                    lastActiveStep = latestDue.noteIndex;
+                }
+            }
+            if (visualQueue.length > 0 && audioSys.isPlaying) {
+                visualRafId = requestAnimationFrame(flushVisualizer);
+            }
+        }
+
+        function visualize(active) {
+            const el = document.getElementById('visualizer');
+            if (!active) {
+                visualQueue.length = 0;
+                if (visualRafId) {
+                    cancelAnimationFrame(visualRafId);
+                    visualRafId = null;
+                }
+                if (lastActiveStep >= 0) {
+                    const prev = document.getElementById('step-led-' + lastActiveStep);
+                    if (prev) prev.classList.remove('current');
+                    lastActiveStep = -1;
+                }
+                el.innerText = "OFFLINE";
+                el.classList.remove('active');
+            } else {
+                el.innerText = "RUNNING";
+                el.classList.add('active');
+            }
+        }
+
+        // --- UI HELPERS ---
+        function toggleAdvanced() {
+            document.getElementById('advanced-panel').classList.toggle('visible');
+        }
+
+        function updateVol(val) {
+            audioSys.setVol(val);
+            generateCode();
+        }
+
+        function updateFxMix(val) {
+            audioSys.setFxMix(val / 100);
+            document.getElementById('fx-val').innerText = val + "%";
+            generateCode();
+        }
+
+        function updateBPM(val) {
+            audioSys.bpm = parseFloat(val);
+            const rounded = Math.round(audioSys.bpm);
+            document.getElementById('pacing-val').innerText = rounded;
+            document.getElementById('bpm-display').innerText = rounded + " BPM";
+            if (audioSys.isPlaying) audioSys.restartInterval();
+            generateCode();
+        }
+
+        function updateDensity(val) {
+            audioSys.density = val / 100;
+            document.getElementById('density-val').innerText = val + "%";
+            generateCode();
+        }
+
+        function updateChaos(val) {
+            audioSys.chaos = parseFloat(val);
+            document.getElementById('chaos-val').innerText = val + "%";
+            generateCode();
+        }
+
+        function updateIntensity(val) {
+            audioSys.setIntensity(val / 100);
+            document.getElementById('intensity-val').innerText = val + "%";
+            generateCode();
+        }
+
+        function toggleBoost() {
+            audioSys.setBoostMode(!audioSys.boostMode);
+            syncUI();
+            generateCode();
+        }
+
+        function updateKey(val) {
+            audioSys.key = val;
+            audioSys.generateTune(true);
+            syncUI();
+            generateCode();
+        }
+
+        function updateScale(val) {
+            audioSys.scale = val;
+            audioSys.generateTune(true);
+            syncUI();
+            generateCode();
+        }
+
+        function updateEngineMode(val) {
+            audioSys.useScaleEngine = (val === 'scale');
+            syncUI();
+            generateCode();
+        }
+
+        function generateNewTune() {
+            audioSys.useScaleEngine = true;
+            audioSys.generateTune(false);
+            syncUI();
+            generateCode();
+        }
+
+        function updateLayerVol(layerName, val) {
+            audioSys.layerConfig[layerName].vol = val / 100;
+            generateCode();
+        }
+
+        function updateVariation(layerName, val) {
+            audioSys.layerConfig[layerName].variant = val;
+            generateCode();
+        }
+
+        function toggleLayer(layerName) {
+            audioSys.layers[layerName] = !audioSys.layers[layerName];
+            syncUI();
+            generateCode();
+        }
+
+        function randomizeLayer(layerName) {
+            const vars = audioSys.opts[layerName];
+            audioSys.layerConfig[layerName].variant = vars[Math.floor(Math.random() * vars.length)];
+            audioSys.layerConfig[layerName].vol = 0.5 + Math.random() * 0.5;
+            syncUI();
+            generateCode();
+        }
+
+        function syncUI() {
+            const roundedBpm = Math.round(audioSys.bpm);
+            document.getElementById('bpm-display').innerText = roundedBpm + " BPM";
+            document.getElementById('pacing-val').innerText = roundedBpm;
+            document.getElementById('input-bpm').value = audioSys.bpm;
+
+            document.getElementById('density-val').innerText = Math.round(audioSys.density * 100) + "%";
+            document.getElementById('input-density').value = audioSys.density * 100;
+
+            document.getElementById('chaos-val').innerText = Math.round(audioSys.chaos) + "%";
+            document.getElementById('input-chaos').value = audioSys.chaos;
+
+            document.getElementById('intensity-val').innerText = Math.round(audioSys.intensity * 100) + "%";
+            document.getElementById('input-intensity').value = audioSys.intensity * 100;
+
+            document.getElementById('fx-val').innerText = Math.round(audioSys.fxMix * 100) + "%";
+            document.getElementById('input-fx').value = audioSys.fxMix * 100;
+
+            document.getElementById('input-vol').value = audioSys.masterVol;
+
+            const boostBtn = document.getElementById('btn-boost');
+            boostBtn.innerText = audioSys.boostMode ? "BOOST MODE: ON" : "BOOST MODE: OFF";
+            boostBtn.classList.toggle('active', audioSys.boostMode);
+
+            document.getElementById('sel-key').value = audioSys.key;
+            document.getElementById('sel-scale').value = audioSys.scale;
+            document.getElementById('sel-engine').value = audioSys.useScaleEngine ? 'scale' : 'tracks';
+
+            document.getElementById('prog-display').innerText = audioSys.useScaleEngine
+                ? audioSys.progression.map(d => romanLabels[d % 7]).join(' · ')
+                : 'CLASSIC 3-TRACK';
+
+            Object.keys(audioSys.layers).forEach(k => {
+                const card = document.getElementById('card-' + k);
+                card.classList.toggle('active', audioSys.layers[k]);
+                document.getElementById('vol-' + k).value = audioSys.layerConfig[k].vol * 100;
+                document.getElementById('sel-' + k).value = audioSys.layerConfig[k].variant;
+            });
+        }
+
+        async function copyCode() {
+            const area = document.getElementById('code-export');
+            const btn = document.querySelector('.btn-copy');
+            const orig = btn.innerText;
+            let copied = false;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    await navigator.clipboard.writeText(area.value);
+                    copied = true;
+                } catch (e) {
+                    copied = false;
+                }
+            }
+            if (!copied) {
+                area.select();
+                area.setSelectionRange(0, area.value.length);
+                try {
+                    copied = document.execCommand('copy');
+                } catch (e) {
+                    copied = false;
+                }
+            }
+
+            btn.innerText = copied ? "COPIED!" : "SELECT & COPY MANUALLY";
+            setTimeout(() => btn.innerText = orig, 2000);
+        }
+
+        function generateCode() {
+            const keys = [
+                'init', 'setVol', 'setFxMix', 'setIntensity', 'setBoostMode',
+                'startMusic', 'restartInterval', 'scheduler', 'stopMusic', 'scheduleNote',
+                'getScaleFreq', 'euclidean', 'generateTune', 'randomizeState',
+                'playBaseNote', 'playBassNote', 'playArpNote', 'playKick', 'playSnare', 'playHiHat'
+            ];
+
+            const methods = keys.map(k => audioSys[k].toString()).join(',\n\n    ');
+
+            const state = {
+                lookaheadMs: audioSys.lookaheadMs,
+                scheduleAheadTime: audioSys.scheduleAheadTime,
+                masterVol: audioSys.masterVol,
+                fxMix: audioSys.fxMix,
+                bpm: audioSys.bpm,
+                density: audioSys.density,
+                chaos: audioSys.chaos,
+                intensity: audioSys.intensity,
+                boostMode: audioSys.boostMode,
+                _preBoostLayers: null,
+                layers: audioSys.layers,
+                layerConfig: audioSys.layerConfig,
+                useScaleEngine: audioSys.useScaleEngine,
+                key: audioSys.key,
+                scale: audioSys.scale,
+                scales: audioSys.scales,
+                keyRoots: audioSys.keyRoots,
+                progression: audioSys.progression,
+                chordRoots: audioSys.chordRoots,
+                pattern: audioSys.pattern,
+                arpPattern: audioSys.arpPattern,
+                drumPattern: audioSys.drumPattern,
+                tracks: audioSys.tracks,
+                currentTrackIdx: 0,
+                opts: audioSys.opts
+            };
+
+            const jsCode = `const audioSys = {
+    ctx: null, limiter: null, masterGain: null, fxSendGain: null, fxReturnGain: null,
+    reverbNode: null, delayNode: null, delayFilter: null, delayFeedback: null, noiseBuffer: null,
+    isPlaying: false, step: 0, schedulerTimer: null, nextNoteTime: 0,
+    ${Object.entries(state).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(',\n    ')},
+
+    ${methods}
+};`;
+
+            document.getElementById('code-export').value = jsCode;
+        }
+
+        // Initial Boot
+        buildStepStrip();
+        audioSys.generateTune(true);
+        syncUI();
+        generateCode();
+    </script>
+</body>
+</html>
